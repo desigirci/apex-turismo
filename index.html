@@ -2,9 +2,16 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Apex Turismo</title>
-<meta name="description" content="Tarayıcıda çalışan sürüş simülatörü: gerçekçi lastik fiziği, 8 araç, 3 pist, lisans testleri ve garaj.">
+<meta name="description" content="Tarayıcıda çalışan sürüş simülatörü: gerçekçi lastik fiziği, 24 araç, 5 pist, ikinci el pazarı, şampiyonalar, drift ve görevler.">
+<meta name="theme-color" content="#1b2126">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Apex Turismo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23d8232a'/><path d='M4 26 13 6h6l9 20h-6L16 12l-6 14z' fill='white'/></svg>">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
@@ -13,10 +20,13 @@
 <canvas id="view" tabindex="-1" aria-label="Oyun görüntüsü"></canvas>
 <div id="hud" hidden></div>
 <div id="touch" hidden>
-  <div><button data-k="left" aria-label="Sola">◀</button><button data-k="right" aria-label="Sağa">▶</button></div>
-  <div class="mid"><button data-k="pause">Duraklat</button><button data-k="cam">Kamera</button></div>
-  <div><button data-k="brk">Fren</button><button data-k="gas">Gaz</button></div>
+  <div class="zone"><svg class="wheel" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="rgba(12,16,20,.35)" stroke="#fff" stroke-width="9"/><path d="M10 47h28a13 13 0 0 0 24 0h28M50 60v32" fill="none" stroke="#fff" stroke-width="9"/><path d="M50 3v9" stroke="#d8232a" stroke-width="9"/></svg></div>
+  <div class="arrows"><button data-k="left" aria-label="Sola">◀</button><button data-k="right" aria-label="Sağa">▶</button></div>
+  <div class="mid"><button data-k="pause">Duraklat</button><button data-k="cam">Kamera</button><button data-k="reset">Piste dön</button></div>
+  <div class="extra"><button data-k="hand">El freni</button><button data-k="down" class="man">Vites −</button><button data-k="up" class="man">Vites +</button></div>
+  <div class="ped"><b data-p="brk">Fren</b><b data-p="gas">Gaz</b></div>
 </div>
+<div id="rot">Telefonu yan çevirirsen pisti daha iyi görürsün</div>
 <div id="ui"><div class="load"><b>Apex Turismo</b><span>Yükleniyor</span></div></div>
 <noscript>Bu oyun için JavaScript gerekir.</noscript>
 <script type="module" src="src/main.js"></script>

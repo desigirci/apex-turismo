@@ -4,16 +4,23 @@ Tarayıcıda çalışan, Gran Turismo 4 döneminin sürüş simülatörlerinden 
 
 ![Karlıdağ Geçidi'nde yarış](docs/karlidag.jpg)
 ![Mavi Koy Sahil Pisti](docs/sahil.jpg)
-![Gece parkurunda tekrar izleme](docs/gece-tekrar.jpg)
+![Liman Sokakları, gece](docs/gece-tekrar.jpg)
+
+## Oyna
+
+**https://desigirci.github.io/apex-turismo/** Bilgisayarda ve telefonda, kurulum olmadan.
+
+![Yağmurda gece yarışı](docs/yagmur.jpg)
+![Gün batımında dağ geçidi](docs/gunbatimi.jpg)
 
 ## İçerik
 
-- **Yarış:** 6 araçlık grid, üç zorluk seviyesi. Rakipler oyuncuyla aynı fizik modelini kullanır.
-- **Zamana Karşı:** En iyi turun hayalet araç olarak kaydedilir.
-- **Lisans Merkezi:** Altın, gümüş ve bronz hedefli 6 test.
-- **Garaj ve Galeri:** 8 araç, motor/lastik/ağırlık/süspansiyon yükseltmeleri, şasi ayarları, boya, 5 jant tipi, jant rengi ve kişisel plaka.
-- **Pistler:** Mavi Koy Sahil Pisti, Karlıdağ Geçidi, Yedi Tepe Gece Parkuru.
-- **Çevre:** Fotoğraf tabanlı gökyüzü ve zemin, ağaçlar, tribünler, pit binası, bariyerler.
+- **24 araç:** Sıfır modeller, ikinci el araçlar ve nadir yarış arabaları. Hepsinin kendi motor sesi ve fizik ayarı var.
+- **Sıfır ve ikinci el pazarı:** İlanlar birkaç oyun gününde bir değişir. İkinci el araçların kilometresi, motor, şasi ve yağ durumu performansı etkiler. Garajda bakım, yükseltme, ayar, boya, jant ve satış yapılır.
+- **Yarış türleri:** Tek yarış, 8 şampiyona, eleme, dayanıklılık (lastik aşınması), 400 metre kalkış, drift, sollama görevleri, zamana karşı (hayalet araçla) ve 6 lisans testi.
+- **5 pist, iki yönde:** Mavi Koy Sahil, Karlıdağ Geçidi, Yedi Tepe Gece, Bozkır Hız Halkası, Liman Sokakları. Gündüz, gün batımı, yağmur ve gece seçenekleri.
+- **Görüntü:** HDR işleme, bloom, ortam gölgesi, hareket bulanıklığı, ıslak zeminde ekran uzayı yansımaları, araç boyasında canlı çevre yansıması. Kalite ayarlardan seçilir; oyun yavaşlarsa kendisi düşürür.
+- **Telefon:** Kaydırmalı direksiyon, ok tuşları veya telefonu eğme; kaymalı fren ve gaz pedalları, otomatik gaz, titreşim, ana ekrana ekleme.
 - **Tekrar izleme:** TV kameralarıyla yarış tekrarı.
 
 ## Kontroller
