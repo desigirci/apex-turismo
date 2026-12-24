@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apex Turismo</title>
+<meta name="description" content="Tarayıcıda çalışan sürüş simülatörü: gerçekçi lastik fiziği, 8 araç, 3 pist, lisans testleri ve garaj.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23d8232a'/><path d='M4 26 13 6h6l9 20h-6L16 12l-6 14z' fill='white'/></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Oyun görüntüsü"></canvas>
+<div id="hud" hidden></div>
+<div id="touch" hidden>
+  <div><button data-k="left" aria-label="Sola">◀</button><button data-k="right" aria-label="Sağa">▶</button></div>
+  <div class="mid"><button data-k="pause">Duraklat</button><button data-k="cam">Kamera</button></div>
+  <div><button data-k="brk">Fren</button><button data-k="gas">Gaz</button></div>
+</div>
+<div id="ui"><div class="load"><b>Apex Turismo</b><span>Yükleniyor</span></div></div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
