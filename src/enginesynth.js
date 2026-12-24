@@ -5,6 +5,8 @@ const TAU = Math.PI * 2;
 /** Ateşleme düzeni: [faz (0-1 çevrim), egzoz hattı, manifold gecikmesi (ms)] */
 const FIRE = {
   i4: [0, .25, .5, .75].map((p, i) => [p, 0, [.3, 0, .16, .42][i]]),
+  i3: [0, 1 / 3, 2 / 3].map((p, i) => [p, 0, [.1, .28, 0][i]]),
+  i6: [0, 1, 2, 3, 4, 5].map((i) => [i / 6, 0, [0, .08, .16, .22, .12, .04][i]]),
   v6: [0, 1, 2, 3, 4, 5].map((i) => [i / 6, i % 2, [0, .1, .22, .05, .3, .18][i]]),
   // Çapraz krank V8: toplam aralık eşit, her sıra kendi içinde düzensiz (guruldama)
   v8: [0, 1, 0, 0, 1, 0, 1, 1].map((b, i) => [i / 8, b, [0, .35, .1, .5, .2, .4, .05, .3][i]]),
@@ -21,6 +23,22 @@ export const VOICE = {
   yildirim: { f: 'v8', pipe: 2.6, muff: .3, rasp: .5, intake: .4, max: 6800 },
   simsek: { f: 'v10', pipe: 1.5, muff: .22, rasp: .8, intake: .6, max: 8800 },
   anka: { f: 'v8f', pipe: 1.15, muff: .1, rasp: 1, intake: .7, max: 9000, whine: 1 },
+  karinca: { f: 'i3', pipe: 1.6, muff: .74, rasp: .3, intake: .3, max: 6200, turbo: .7 },
+  turna: { f: 'i4', pipe: 2.9, muff: .78, rasp: .2, intake: .3, max: 6800 },
+  kervan: { f: 'i4', pipe: 3, muff: .74, rasp: .25, intake: .3, max: 6000, turbo: .8 },
+  yunus: { f: 'i4', pipe: 1.6, muff: .4, rasp: .65, intake: .75, max: 8000 },
+  bulbul: { f: 'i4', pipe: 1.9, muff: .5, rasp: .6, intake: .6, max: 6500 },
+  lodos: { f: 'i6', pipe: 2.3, muff: .42, rasp: .5, intake: .65, max: 7400 },
+  kirlangic: { f: 'v8', pipe: 2.2, muff: .34, rasp: .45, intake: .5, max: 6200 },
+  pasa: { f: 'v8', pipe: 3.2, muff: .66, rasp: .25, intake: .3, max: 5200 },
+  hisar: { f: 'v6', pipe: 1.8, muff: .5, rasp: .45, intake: .45, max: 6500 },
+  meltem: { f: 'i4', pipe: 2.6, muff: .58, rasp: .4, intake: .5, max: 7200 },
+  katir: { f: 'v8', pipe: 3, muff: .5, rasp: .35, intake: .35, max: 5600 },
+  findik: { f: 'i4', pipe: 2.6, muff: .68, rasp: .3, intake: .35, max: 6600 },
+  imbat: { f: 'i4', pipe: 1.5, muff: .18, rasp: .9, intake: .9, max: 8200 },
+  keci: { f: 'v6', pipe: 1.3, muff: .16, rasp: .9, intake: .8, max: 8800 },
+  kasirga: { f: 'v8', pipe: 1.1, muff: .08, rasp: .85, intake: .8, max: 7600, whine: .8 },
+  alev: { f: 'v8f', pipe: 1.7, muff: .26, rasp: .7, intake: .5, max: 8200, turbo: 1.3, whine: .4 },
 };
 const rnd = (s) => () => { s = (s * 48271) % 2147483647; return s / 2147483647; };
 

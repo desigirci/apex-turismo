@@ -14,7 +14,17 @@ export const TRACKS = [
   { id: 'gece', name: 'Yedi Tepe Gece Parkuru', theme: 'city', width: 13, wall: 3.2, start: 60, desc: 'Işıklar altında, duvarlar arasında şehir içi yarış.',
     pts: [[0, -160, 3], [0, 0, 3], [0, 160, 3], [0, 300, 4], [12, 352, 4], [55, 372, 5], [140, 372, 6], [225, 372, 8], [268, 392, 8], [288, 440, 9], [308, 488, 9], [355, 505, 9], [440, 495, 8], [500, 440, 7],
       [505, 350, 6], [505, 230, 5], [485, 180, 5], [430, 160, 5], [330, 160, 5], [275, 140, 5], [255, 90, 4], [255, 0, 4], [280, -50, 4], [340, -85, 3], [395, -130, 3], [385, -205, 3], [320, -235, 3], [200, -235, 3], [70, -235, 3], [15, -215, 3]] },
+  { id: 'bozkir', name: 'Bozkır Hız Halkası', theme: 'coast', width: 14, wall: 16, start: 60, sun: 1, desc: 'Uzun düzlükler, geniş virajlar. Güçlü motorların sahası.',
+    pts: [[700, -260, 6], [700, -60, 6], [700, 160, 6], [700, 380, 7], [705, 520, 8], [765, 625, 9], [890, 650, 10], [1000, 585, 11], [1035, 460, 11], [1005, 335, 10], [1020, 215, 9], [1110, 135, 8], [1150, 20, 7],
+      [1125, -130, 6], [1140, -290, 6], [1090, -425, 6], [960, -480, 6], [815, -465, 6], [725, -385, 6]] },
+  { id: 'liman', name: 'Liman Sokakları', theme: 'city', width: 12, wall: 2.6, start: 60, desc: 'Dar, kısa ve affetmeyen gece pisti. Drift için biçilmiş.',
+    pts: [[0, -150, 3], [0, 0, 3], [0, 130, 3], [8, 205, 3], [50, 240, 3], [115, 235, 3], [150, 195, 3], [160, 130, 3], [195, 85, 4], [255, 80, 4], [295, 40, 4], [292, -25, 4], [245, -65, 3], [185, -75, 3], [150, -115, 3], [145, -180, 3], [105, -225, 3], [45, -225, 3], [8, -200, 3]] },
 ];
+export const CONDS = { day: 'Gündüz', dusk: 'Gün batımı', rain: 'Yağmur', night: 'Gece' };
+/** Tema başına seçilebilir hava/saat koşulları */
+export const condsFor = (theme) => (theme === 'city' ? ['night', 'rain'] : ['day', 'dusk', 'rain']);
+/** 'sahil' veya ters yön için 'sahil-r' */
+export const trackDef = (id) => { const rev = id.endsWith('-r'), d = TRACKS.find((t) => t.id === (rev ? id.slice(0, -2) : id)) || TRACKS[0]; return rev ? { ...d, id: d.id + '-r', name: d.name + ' (ters)', rev: true } : d; };
 
 const mod = (a, n) => ((a % n) + n) % n;
 
@@ -58,6 +68,7 @@ export class Track {
     // Başlangıç çizgisini 0. örneğe taşı
     const off = Math.round((def.start + 100) / this.ds), rot = (a) => Float64Array.from({ length: n }, (_, i) => a[(i + off) % n]);
     this.X = rot(X); this.Z = rot(Z); this.Y = rot(Y);
+    if (def.rev) for (const k of ['X', 'Y', 'Z']) { const a = this[k]; this[k] = Float64Array.from({ length: n }, (_, i) => a[(n - i) % n]); }
     this.TX = new Float64Array(n); this.TZ = new Float64Array(n); this.K = new Float64Array(n); this.S = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       const a = mod(i - 1, n), b = (i + 1) % n, dx = this.X[b] - this.X[a], dz = this.Z[b] - this.Z[a], l = Math.hypot(dx, dz);

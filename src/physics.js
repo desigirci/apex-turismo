@@ -31,9 +31,9 @@ function shapeAt(shape, x) {
 }
 
 /** Yükseltmeleri ve ayarları uygulayıp fizik parametrelerini üretir. */
-export function buildSpec(car, up = {}, setup = {}) {
+export function buildSpec(car, up = {}, setup = {}, cond = null) {
   const eng = up.engine || 0, tyre = up.tyre || 0, wt = up.weight || 0, sus = up.susp || 0;
-  const hp = car.hp * (1 + eng * 0.11);
+  const hp = car.hp * (1 + eng * 0.11) * (cond ? 1 - 0.1 * (cond.eng || 0) - 0.04 * (cond.oil || 0) : 1);
   const mass = car.mass * (1 - wt * 0.05) + 75;
   let peak = 0;
   for (let x = 0.3; x <= 1; x += 0.01) peak = Math.max(peak, shapeAt(car.shape, x) * x * car.redline);
@@ -48,7 +48,7 @@ export function buildSpec(car, up = {}, setup = {}) {
     hcg: car.hcg - sus * 0.015, tw: car.tw, R: car.R, len: car.len, wid: car.wid,
     idle: 900, redline: car.redline, maxTorque, ratios,
     drag: car.drag, clF: car.clF, clR: car.clR,
-    mu: car.mu * (1 + tyre * 0.075) * (1 + sus * 0.012),
+    mu: car.mu * (1 + tyre * 0.075) * (1 + sus * 0.012) * (1 - 0.04 * (cond?.body || 0)),
     brakeT: mass * G * car.R * 1.45, bias: clamp(0.64 + (setup.bias || 0) * 0.02, 0.4, 0.85),
     roll: clamp(car.roll + (setup.roll || 0) * 0.03, 0.3, 0.75), lsd: clamp(0.35 + (setup.lsd || 0) * 0.08, 0, 0.9),
     shiftTime: car.shiftTime, Iz: mass * Math.pow(0.3 * car.len, 2), Iw: 1.3, Ie: 0.13,

@@ -1,6 +1,9 @@
 // Pist çevresinin gerçekçi parçaları: fotoğraf dokuları, gökyüzü, ağaçlar, korkuluk, tribün, pit binası. Kaynaklar: assets/env/LICENSES.md
 import * as THREE from 'three';
+import { SSR } from './post.js';
 
+/** Fotoğraftan gelen (ışıklandırması içinde) bitkilerin hava/saat rengi */
+export const BAKE = { value: new THREE.Color(1, 1, 1) };
 const V = THREE.Vector3, C = (h) => new THREE.Color(h);
 const LIN = new Set(['grass-n', 'asphalt-n', 'sky-a', 'sky-b']);
 const SETS = {
@@ -41,11 +44,12 @@ export function photoSky(o) {
 // ---- Dünya koordinatlı ayrıntı dokusu ----
 const AVG = { grass: [.1268, .1625, .0306], rock: [.2362, .1462, .0818], sand: [.2296, .1745, .1078], asphalt: [.1978, .1977, .1977], concrete: [.2713, .2411, .1632] };
 /** Malzemenin rengini fotoğraf dokusunun dokusuyla çarpar. o: {map, size (m), amt, nrm, nk, splat} ; splat: köşe ağırlığı (kaya, kum, kar) */
-export function detail(mat, { map, size = 3, amt = 1, nrm, nk = 1, splat = false }) {
+export function detail(mat, { map, size = 3, amt = 1, nrm, nk = 1, splat = false, wet = 0 }) {
   mat.onBeforeCompile = (s) => {
     const u = s.uniforms; u.dMap = { value: tex[map] }; u.dAvg = { value: new V(...AVG[map]) }; u.dS = { value: 1 / size }; u.dA = { value: amt };
     if (nrm) { u.dNrm = { value: tex[nrm] }; u.dK = { value: nk }; }
     if (splat) { u.dRock = { value: tex.rock }; u.rAvg = { value: new V(...AVG.rock) }; u.dSand = { value: tex.sand }; u.sAvg = { value: new V(...AVG.sand) }; }
+    if (wet) { Object.assign(u, SSR); u.uWet = { value: wet }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP; ${splat ? 'attribute vec3 wt; varying vec3 vWt; varying vec3 vWN;' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz; ${splat ? 'vWt=wt; vWN=objectNormal;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -54,10 +58,21 @@ export function detail(mat, { map, size = 3, amt = 1, nrm, nk = 1, splat = false
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 px=dFdx(vWP), py=dFdy(vWP); vec3 dt=vec3(1.); ${splat ? 'if(vWt.x+vWt.y+vWt.z<.98)' : ''} dt=two(dMap,vWP.xz*dS,px.xz*dS,py.xz*dS)/dAvg; ${splat ? `if(vWt.x>.02){ vec3 an=abs(vWN); vec2 q=vWP.xz,a=px.xz,b=py.xz; if(an.y<=.72){ if(an.x>an.z){ q=vWP.zy;a=px.zy;b=py.zy; } else { q=vWP.xy;a=px.xy;b=py.xy; } } vec3 rk=two(dRock,q*.09,a*.09,b*.09)/rAvg; rk=mix(rk,textureGrad(dRock,vWP.xz*.013,px.xz*.013,py.xz*.013).rgb/rAvg,.4); dt=mix(dt,rk,vWt.x); }
         if(vWt.y>.02) dt=mix(dt,two(dSand,vWP.xz*.25,px.xz*.25,py.xz*.25)/sAvg,vWt.y); dt=mix(dt,vec3(1.),vWt.z);` : ''} diffuseColor.rgb*=mix(vec3(1.),dt,dA); }`);
+    if (wet) s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      uniform sampler2D ssrC,ssrD; uniform mat4 ssrVP; uniform float ssrOn,uWet,ssrT; uniform vec2 ssrNF; float gWet;
+      float wh(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float wn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y); }
+      float ssrZ(vec2 q){ float d=texture2D(ssrD,q).x; return ssrNF.x*ssrNF.y/(ssrNF.y-d*(ssrNF.y-ssrNF.x)); }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      { float pd=wn(vWP.xz*.22)*.65+wn(vWP.xz*.9+7.)*.35; gWet=uWet*mix(.55,1.,smoothstep(.35,.62,pd)); diffuseColor.rgb*=1.-.5*uWet; roughnessFactor=mix(roughnessFactor,.09,gWet); }`)
+      .replace('#include <opaque_fragment>', `if(ssrOn>.5){ vec3 I=normalize(vWP-cameraPosition), wN=normalize(mix(vec3(0.,1.,0.),inverseTransformDirection(normal,viewMatrix),.10+.25*(1.-gWet))), R=reflect(I,wN); R.y=max(R.y,.004); float F=(.035+.965*pow(1.-max(dot(-I,wN),0.),4.))*gWet;
+        if(F>.02){ float t=.22*(1.+fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.35),pt=0.; vec2 q; bool hit=false;
+          for(int i=0;i<20;i++){ vec4 c=ssrVP*vec4(vWP+R*t,1.); q=c.xy/c.w*.5+.5; if(c.w<.1||q.x<0.||q.x>1.||q.y<0.||q.y>1.) break; float df=c.w-ssrZ(q); if(df>.02&&df<.35+t*.3){ hit=true; break; } pt=t; t*=1.3; }
+          if(hit){ float a=pt,b=t; for(int i=0;i<4;i++){ float m=(a+b)*.5; vec4 c=ssrVP*vec4(vWP+R*m,1.); q=c.xy/c.w*.5+.5; if(c.w>ssrZ(q)) b=m; else a=m; } vec2 e=smoothstep(vec2(0.),vec2(.08),q)*smoothstep(vec2(0.),vec2(.08),1.-q); float sp=.0025+.004*(1.-gWet); vec3 cl=(min(texture2D(ssrC,q).rgb,vec3(14.))*2.+min(texture2D(ssrC,q+vec2(0.,sp)).rgb,vec3(14.))+min(texture2D(ssrC,q-vec2(0.,sp)).rgb,vec3(14.)))*.25; outgoingLight=mix(outgoingLight,cl,F*e.x*e.y); } } }
+      #include <opaque_fragment>`);
     if (nrm) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float fd=clamp(1.-length(vViewPosition)/45.,0.,1.); vec2 gx=dFdx(vWP.xz)*dS,gy=dFdy(vWP.xz)*dS; if(fd>0.){ vec2 nn=(textureGrad(dNrm,vWP.xz*dS,gx,gy).xy*2.-1.)*dK*fd${splat ? '*(1.-vWt.z)' : ''}; normal=normalize(normal+(viewMatrix*vec4(nn.x,0.,-nn.y,0.)).xyz); } }`);
   };
-  mat.customProgramCacheKey = () => `dt${nrm ? 1 : 0}${splat ? 1 : 0}`; return mat;
+  mat.customProgramCacheKey = () => `dt${nrm ? 1 : 0}${splat ? 1 : 0}${wet ? 1 : 0}`; return mat;
 }
 
 // ---- Çok açılı ağaç görüntüleri ----
@@ -75,10 +90,10 @@ export function billboards(name, list, meta, sun, { shadow = true, max = list.le
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0); g.index = q.index; g.setAttribute('position', q.attributes.position);
   const p = new Float32Array(max * 4), v = new Float32Array(max * 3); list.forEach((a, i) => { p.set(a.slice(0, 4), i * 4); v.set([a[4] ?? 1, a[5] ?? 1, 0], i * 3); });
   const ip = new THREE.InstancedBufferAttribute(p, 4), iv = new THREE.InstancedBufferAttribute(v, 3); g.setAttribute('iP', ip); g.setAttribute('iV', iv); g.instanceCount = list.length;
-  const u = { map: { value: tex[name] }, n: { value: meta.n }, grid: { value: new THREE.Vector2(meta.cols, meta.rows) }, sz: { value: meta.size }, y0: { value: meta.y0 }, time: { value: 0 }, wind: { value: meta.wind ?? .012 }, gain: { value: C(meta.gain ?? 0xffffff).multiplyScalar(meta.k ?? 1) }, sd: { value: new V(...sun).normalize() } };
+  const u = { map: { value: tex[name] }, n: { value: meta.n }, grid: { value: new THREE.Vector2(meta.cols, meta.rows) }, sz: { value: meta.size }, y0: { value: meta.y0 }, time: { value: 0 }, wind: { value: meta.wind ?? .012 }, gain: { value: C(meta.gain ?? 0xffffff).multiplyScalar(meta.k ?? 1) }, sd: { value: new V(...sun).normalize() }, bake: BAKE };
   const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, alphaToCoverage: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...u },
     vertexShader: `#include <common>\n#include <fog_pars_vertex>\n${BB}\nvoid main(){ vec3 w; bb(cameraPosition-iP.xyz,w); vec4 mvPosition=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}`,
-    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nuniform vec3 gain; ${CELL}\nvoid main(){ vec2 p,dx,dy; float al=alpha(p,dx,dy),a=(al-.42)/max(fwidth(al),.0001)+.5; if(a<.02) discard; gl_FragColor=vec4(textureGrad(map,p,dx,dy).rgb*gain*vB,clamp(a,0.,1.));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
+    fragmentShader: `#include <common>\n#include <fog_pars_fragment>\nuniform vec3 gain,bake; ${CELL}\nvoid main(){ vec2 p,dx,dy; float al=alpha(p,dx,dy),a=(al-.42)/max(fwidth(al),.0001)+.5; if(a<.02) discard; gl_FragColor=vec4(textureGrad(map,p,dx,dy).rgb*gain*bake*vB*mix(.72,1.06,vU.y),clamp(a,0.,1.));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 3; o.castShadow = shadow; o.userData.time = u.time; o.userData.fill = { ip, iv, g, max };
   if (shadow) o.customDepthMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...u, wind: { value: 0 } }, vertexShader: `uniform vec3 sd; ${BB}\nvoid main(){ vec3 w; bb(sd,w); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: `#include <packing>\n${CELL}\nvoid main(){ vec2 p,dx,dy; if(alpha(p,dx,dy)<.45) discard; gl_FragColor=packDepthToRGBA(gl_FragCoord.z); }` });
   return o;

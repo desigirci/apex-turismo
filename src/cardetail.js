@@ -15,7 +15,24 @@ export const FIT = {
   yildirim: { seat: [.4, 1.22, -.42], front: [.42, 2.12, 0], rear: [.78, -2.625, 0] },
   simsek: { seat: [.38, 1.14, .3], front: [.33, 2.45, 0], rear: [.5, -1.84, 0] },
   anka: {},
+  karinca: { seat: [0.33, 1.44, -0.06], front: [0.39, 1.453, 0], rear: [0.43, -1.228, 0] },
+  turna: { seat: [0.35, 1.33, -0.38], front: [0.25, 1.8, 0], rear: [0.51, -2.464, 0] },
+  kervan: { seat: [0.38, 1.44, -0.31], front: [0.53, 1.95, 0], rear: [0.73, -2.279, 0] },
+  yunus: { seat: [0.34, 0.99, 0.12], front: [0.33, 2.06, 0], rear: [0.55, -1.541, 0] },
+  bulbul: { seat: [0.28, 1.25, -0.16], front: [0.31, 1.32, 0], rear: [0.57, -1.751, 0] },
+  lodos: { seat: [0.33, 1.10, -0.30], front: [0.38, 1.86, 0], rear: [0.61, -2.159, 0] },
+  kirlangic: { seat: [0.36, 1.16, -0.39], front: [0.39, 1.79, 0], rear: [0.53, -2.35, 0] },
+  pasa: { seat: [0.40, 1.42, -0.25], front: [0.37, 2.38, 0], rear: [0.55, -2.86, 0] },
+  hisar: { seat: [0.38, 1.03, -0.04], front: [0.41, 2.3, 0], rear: [0.73, -1.645, 0] },
+  meltem: { seat: [0.36, 1.27, -0.27], front: [0.47, 1.985, 0], rear: [0.65, -2.315, 0] },
+  katir: { seat: [0.35, 1.66, -0.34], front: [0.63, 2.02, 0], rear: [0.65, -2.685, 0] },
+  findik: { seat: [0.35, 1.43, -0.46], front: [0.53, 1.8, 0], rear: [0.53, -2.244, 0] },
+  imbat: { seat: [0.31, 1.21, -0.19] },
+  keci: { seat: [0.37, 1.53, -0.16] },
+  kasirga: { seat: [0.36, 0.98, -0.46] },
+  alev: {},
 };
+
 
 let _visor; const SUIT = {};
 /** Kalça orijinde oturan sürücü; kasık ve kollar direksiyona uzanır. */

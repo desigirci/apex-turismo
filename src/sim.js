@@ -6,9 +6,9 @@ export const DT = 1 / 240;
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Driver {
-  constructor(track, spec, skill = 1) {
+  constructor(track, spec, skill = 1, grip = 1) {
     this.track = track; this.skill = skill;
-    this.profile = track.speedProfile(spec, skill * skill);
+    this.profile = track.speedProfile(spec, skill * skill * grip);
     this.off = 0; this.offT = 0; this.stuck = 0; this.wander = Math.random() * 100;
   }
   update(e, world, dt) {
@@ -16,7 +16,7 @@ export class Driver {
     // Öndeki aracı geçmek için yanal kaçış
     let want = 0, hold = 1e9;
     for (const o of world.cars) {
-      if (o === e || o.ghost) continue;
+      if (o === e || o.ghost || o.out) continue;
       let gap = o.q.s - e.q.s; if (gap > t.length / 2) gap -= t.length; if (gap < -t.length / 2) gap += t.length;
       const side = o.q.lat - e.q.lat, closing = sp - o.veh.vf;
       if (gap > -3.5 && gap < 9 + Math.max(closing, 0) * 1.6) {
@@ -37,7 +37,7 @@ export class Driver {
       + clamp(t.line.o[i] + this.offT - e.q.lat, -2, 2) * 0.35 / (sp + 8), -lock, lock);
     // Hız kontrolü
     const p = this.profile, k = (i + Math.round((2 + sp * 0.12) / t.ds)) % n;
-    let tv = Math.min(p[k], hold);
+    let tv = Math.min(p[k] * (1 - 0.085 * e.wear), hold);
     if (Math.abs(this.offT) > 1) tv *= 0.97;
     // Çizgiden sapma veya ön lastik doygunluğunda hız kes
     const miss = Math.abs(e.q.lat - (t.line.o[i] + this.offT));
@@ -51,11 +51,12 @@ export class Driver {
 }
 
 export class World {
-  constructor(track, laps = 3) { this.track = track; this.laps = laps; this.cars = []; this.time = 0; this.started = false; this.hits = []; }
+  /** grip: ıslak zemin çarpanı; wear: lastik aşınma hızı (0 kapalı) */
+  constructor(track, laps = 3, { grip = 1, wear = 0 } = {}) { this.track = track; this.laps = laps; this.grip = grip; this.wearRate = wear; this.cars = []; this.time = 0; this.started = false; this.hits = []; }
   add(spec, { s = 0, lat = 0, v = 0, skill = 0, name = '', car = null, player = false, color, solid = true } = {}) {
     const veh = new Vehicle(spec), p = this.track.at(s, lat);
     veh.reset(p.x, p.z, p.h, v);
-    const e = { veh, ctrl: { throttle: 0, brake: 0, steer: 0, hand: false }, q: { i: -1 }, name, car, player, color, solid, lap: 0, lapStart: 0, laps: [], best: Infinity, finished: false, finishTime: 0, offTrack: 0, lapDirty: false, driver: skill ? new Driver(this.track, spec, skill) : null };
+    const e = { veh, ctrl: { throttle: 0, brake: 0, steer: 0, hand: false }, q: { i: -1 }, name, car, player, color, solid, lap: 0, lapStart: 0, laps: [], best: Infinity, finished: false, finishTime: 0, offTrack: 0, lapDirty: false, driver: skill ? new Driver(this.track, spec, skill, this.grip) : null, wear: 0, tyre: [0, 0, 0, 0], out: false };
     this.track.locate(veh.x, veh.z, e.q);
     e.prog = e.q.s > this.track.length * 0.6 ? e.q.s - this.track.length : e.q.s;
     e.maxLap = Math.floor(e.prog / this.track.length); veh.y = e.q.y;
@@ -69,6 +70,7 @@ export class World {
     const t = this.track;
     if (this.started) this.time += dt;
     for (const e of this.cars) {
+      if (e.out) continue;
       const v = e.veh, c = e.ctrl;
       if (e.driver) e.driver.update(e, this, dt);
       if (!this.started) { c.brake = 1; c.hand = true; c.throttle = 0; v.revving = e.rev || 0; } else if (e.driver) c.hand = false;
@@ -78,8 +80,10 @@ export class World {
       for (let i = 0; i < 4; i++) {
         const px = i < 2 ? s.L * (1 - s.fw) : -s.L * s.fw, py = (i % 2 ? -0.5 : 0.5) * s.tw;
         surfaceAt(t, e.q.i, e.q.lat + px * sn + py * cs, v.surf[i]);
+        v.surf[i].mu *= (this.grip < 1 && v.surf[i].type ? this.grip * 0.94 : this.grip) * (1 - 0.17 * e.tyre[i]);
         if (Math.abs(e.q.lat + px * sn + py * cs) > t.half + 1.1) off++;
       }
+      if (this.wearRate && this.started && !e.finished) { let m = 0; for (let i = 0; i < 4; i++) { e.tyre[i] = Math.min(1, e.tyre[i] + this.wearRate * dt * (0.25 + Math.min(v.slip[i], 3) ** 1.5) * v.load[i] * Math.min(1, v.speed / 15)); m += e.tyre[i] / 4; } e.wear = m; }
       e.offTrack = off; if (off >= 4) e.lapDirty = true;
       v.slopeF = t.S[e.q.i] * cs; v.slopeL = -t.S[e.q.i] * sn;
       v.step(dt, c);
@@ -125,7 +129,7 @@ export class World {
   collide() {
     const cs = this.cars;
     for (let a = 0; a < cs.length; a++) for (let b = a + 1; b < cs.length; b++) {
-      const A = cs[a].veh, B = cs[b].veh; if (!cs[a].solid || !cs[b].solid) continue;
+      const A = cs[a].veh, B = cs[b].veh; if (!cs[a].solid || !cs[b].solid || cs[a].out || cs[b].out) continue;
       if ((A.x - B.x) ** 2 + (A.z - B.z) ** 2 > 36) continue;
       for (const pa of [-1, 0, 1]) for (const pb of [-1, 0, 1]) {
         const ra = A.spec.wid * 0.5, rb = B.spec.wid * 0.5, la = (A.spec.len * 0.5 - ra) * pa, lb = (B.spec.len * 0.5 - rb) * pb;
@@ -146,7 +150,7 @@ export class World {
     }
   }
   order() {
-    return [...this.cars].sort((a, b) => (a.finished && b.finished ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog));
+    return [...this.cars].sort((a, b) => (a.out || b.out ? (a.out && b.out ? b.outAt - a.outAt : a.out ? 1 : -1) : a.finished && b.finished ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog));
   }
 }
 
