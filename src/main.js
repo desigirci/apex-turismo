@@ -57,7 +57,10 @@ const fxq = () => Math.min(save.set.quality, cap);
 const ui = $('#ui'); let screen = 'home', back = null;
 function page(name, html, { from = 'home', wide = false } = {}) {
   screen = name; back = name === 'home' ? null : from; ui.hidden = false; $('#touch').hidden = true; input.active = false;
+  // Aynı sayfa yeniden çizilince (hava, tur, filtre seçimi) liste yerinde kalsın.
+  const key = (m) => m ? m.dataset.page + '|' + (m.querySelector('h1')?.textContent || '') : '', was = $('main', ui), old = key(was), y = was?.scrollTop || 0;
   ui.innerHTML = `<header><button class="brand" data-go="home">APEX<b>TURISMO</b></button><div class="wallet"><span>${myCar().name}</span><strong>${cr(save.credits)}</strong></div></header><main class="panel ${wide ? 'wide' : ''}" data-page="${name}">${back ? `<button class="backb" data-go="${back}">Geri</button>` : ''}${html}</main>`;
+  if (y && old === key($('main', ui))) $('main', ui).scrollTop = y;
   ui.querySelector('main button:not(.backb), main a')?.focus({ preventScroll: true });
 }
 const go = { home, race: hub, single, trial: trialSetup, cups, miss: missions, drift: drifts, license, dealer, used, garage, settings, help };
