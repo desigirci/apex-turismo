@@ -5,6 +5,8 @@ import { CARS, carById, UPGRADES, upgradeCost, SETUP, PAINTS } from './cars.js';
 import { TRACKS, Track } from './track.js';
 import { buildStudio } from './environment.js';
 import { buildCar, loadCar, carReady } from './carmodel.js';
+import { loadScenery } from './scenery.js';
+import { RIMS, RIM_COLORS, cleanPlate } from './cardetail.js';
 import { Session, CAMS } from './session.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
@@ -13,7 +15,7 @@ import { LICENSES, MEDALS, targets, medalFor } from './licenses.js';
 
 const $ = (s) => document.querySelector(s), KEY = 'apex-turismo-1', nf = new Intl.NumberFormat('tr-TR'), cr = (v) => nf.format(v) + ' Kr';
 const coarse = matchMedia('(pointer: coarse)').matches;
-const fresh = () => ({ credits: 12000, car: 'marti', owned: { marti: { up: {}, setup: {}, color: carById('marti').color } }, lic: {}, best: {}, ghosts: {}, wins: 0, set: { volume: .7, quality: coarse ? 1 : 2, tcs: true, abs: true, asm: true, auto: true, steer: true, line: true, cam: 0 }, last: { track: 'sahil', laps: 2, diff: 0 } });
+const fresh = () => ({ credits: 12000, car: 'marti', owned: { marti: { up: {}, setup: {}, color: carById('marti').color } }, plate: '34 APX 001', lic: {}, best: {}, ghosts: {}, wins: 0, set: { volume: .7, quality: coarse ? 1 : 2, tcs: true, abs: true, asm: true, auto: true, steer: true, line: true, cam: 0 }, last: { track: 'sahil', laps: 2, diff: 0 } });
 let save = fresh(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) save = { ...save, ...s, set: { ...save.set, ...s.set } }; } catch { /* bozuk kayıt: sıfırdan başla */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { save.ghosts = {}; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* depolama kapalı */ } } };
 
@@ -27,15 +29,15 @@ const mySpec = (id = save.car) => buildSpec(carById(id), save.owned[id]?.up, sav
 
 // ---- Stüdyo ----
 const studio = buildStudio(renderer), sCam = new THREE.PerspectiveCamera(32, 1, .1, 100); let shown = null, shownKey = '', session = null, spin = .6, drag = null;
-let want = null;
+let want = null; const lookOf = (id) => ({ rim: save.owned[id]?.rim || 0, rimC: save.owned[id]?.rimC || 0, plate: save.plate });
 function show(id, color) {
   want = { id, color }; if (!carReady(id)) { loadCar(id).then(() => { if (want?.id === id) show(id, want.color); }, () => {}); return; }
-  const key = id; if (shownKey === key && shown) { shown.setPaint(color); return; } if (shown) { studio.turn.remove(shown.root); shown.dispose(); } shown = buildCar(carById(id), color); const c = carById(id); shown.root.position.z = -((c.L * (1 - c.fw)) - c.L * c.fw) / 2; shown.wheels[0].steer.rotation.y = shown.wheels[1].steer.rotation.y = .35; shown.setLights(false, false); studio.turn.add(shown.root); shownKey = key;
+  const look = lookOf(id), key = [id, look.rim, look.rimC, look.plate].join(); if (shownKey === key && shown) { shown.setPaint(color); return; } if (shown) { studio.turn.remove(shown.root); shown.dispose(); } shown = buildCar(carById(id), color, { look }); const c = carById(id); shown.root.position.z = -((c.L * (1 - c.fw)) - c.L * c.fw) / 2; shown.wheels[0].steer.rotation.y = shown.wheels[1].steer.rotation.y = .35; shown.setLights(false, false); studio.turn.add(shown.root); shownKey = key;
 }
 canvas.addEventListener('pointerdown', (e) => { if (!session) drag = e.clientX; }); addEventListener('pointermove', (e) => { if (drag !== null) { spin += (e.clientX - drag) * .008; drag = e.clientX; } }); addEventListener('pointerup', () => { drag = null; });
 
 function size() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.35, 2][save.set.quality]) * scale); renderer.setSize(w, h, false); sCam.aspect = w / h;
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.25, 1.6][save.set.quality]) * scale); renderer.setSize(w, h, false); sCam.aspect = w / h;
   if (w > 860) sCam.setViewOffset(w, h, -w * .17, 0, w, h); else sCam.setViewOffset(w, h, 0, h * .27, w, h); sCam.updateProjectionMatrix(); session?.resize(w, h);
 }
 addEventListener('resize', size);
@@ -92,9 +94,13 @@ function garage() {
   page('garage', `<h1>${c.name}</h1>${Object.keys(save.owned).length > 1 ? `<div class="chips">${Object.keys(save.owned).map((id) => `<button data-car="${id}" aria-pressed="${id === save.car}">${carById(id).name}</button>`).join('')}</div>` : ''}${stats(s)}
     <h2>Yükseltmeler</h2><div class="ups">${UPGRADES.map((u) => { const l = o.up[u.key] || 0, p = upgradeCost(c, u, l), mx = l >= 3; return `<div><b>${u.name}</b><span>${u.steps[l]}</span><button data-up="${u.key}" ${mx || save.credits < p ? 'disabled' : ''}>${mx ? 'En üst' : `${cr(p)}`}</button><small>${mx ? '' : u.desc}</small></div>`; }).join('')}</div>
     <h2>Ayarlar</h2><div class="sets">${SETUP.map((q) => `<label><b>${q.name}</b><span>${q.lo}</span><input type="range" min="-4" max="4" step="1" value="${o.setup[q.key] || 0}" data-set="${q.key}"><span>${q.hi}</span></label>`).join('')}</div>
-    <h2>Boya</h2><div class="paints">${PAINTS.map((p) => `<button data-paint="${p}" style="--c:#${p.toString(16).padStart(6, '0')}" aria-pressed="${p === o.color}" aria-label="Renk #${p.toString(16).padStart(6, '0')}"></button>`).join('')}</div>`);
+    <h2>Boya</h2><div class="paints">${PAINTS.map((p) => `<button data-paint="${p}" style="--c:#${p.toString(16).padStart(6, '0')}" aria-pressed="${p === o.color}" aria-label="Renk #${p.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
+    <h2>Jant</h2><div class="chips">${RIMS.map((r, i) => `<button data-rim="${i}" aria-pressed="${i === (o.rim || 0)}">${r}</button>`).join('')}</div>${o.rim ? `<div class="paints">${RIM_COLORS.map(([nm, p], i) => `<button data-rimc="${i}" style="--c:#${p.toString(16).padStart(6, '0')}" aria-pressed="${i === (o.rimC || 0)}" aria-label="${nm} jant"></button>`).join('')}</div>` : ''}
+    <h2><label for="plate">Plaka</label></h2><input id="plate" class="plate" maxlength="10" autocomplete="off" spellcheck="false" value="${cleanPlate(save.plate)}">`);
   const keep = (f) => { const y = $('main').scrollTop; f(); store(); garage(); $('main').scrollTop = y; };
   on('[data-up]', (d) => { const u = UPGRADES.find((q) => q.key === d.up), l = o.up[d.up] || 0, p = upgradeCost(c, u, l); if (l < 3 && save.credits >= p) keep(() => { save.credits -= p; o.up[d.up] = l + 1; }); });
+  on('[data-rim]', (d) => keep(() => { o.rim = +d.rim; })); on('[data-rimc]', (d) => keep(() => { o.rimC = +d.rimc; }));
+  $('#plate').addEventListener('change', (e) => { save.plate = cleanPlate(e.target.value).trim() || '34 APX 001'; e.target.value = save.plate; store(); show(save.car, o.color); });
   on('[data-paint]', (d) => keep(() => { o.color = +d.paint; })); on('[data-car]', (d) => keep(() => { save.car = d.car; })); ui.querySelectorAll('[data-set]').forEach((i) => i.addEventListener('change', () => { o.setup[i.dataset.set] = +i.value; store(); }));
 }
 const TOG = [['auto', 'Otomatik vites'], ['line', 'Sürüş çizgisi'], ['abs', 'ABS'], ['tcs', 'Çekiş kontrolü (TCS)'], ['asm', 'Savrulma önleyici (ASM)'], ['steer', 'Direksiyon yardımı']];
@@ -103,13 +109,13 @@ function settings() {
   on('[data-q]', (d) => { s.quality = +d.q; scale = 1; slow = 0; store(); size(); settings(); }); on('[data-cam]', (d) => { s.cam = +d.cam; store(); settings(); }); on('[data-tog]', (d) => { s[d.tog] = !s[d.tog]; store(); settings(); }); $('#vol').addEventListener('input', (e) => { s.volume = +e.target.value; audio.setVolume(s.volume); store(); });
   on('[data-wipe]', (d, el) => { if (el.dataset.sure) { save = fresh(); store(); shownKey = ''; home(); } else { el.dataset.sure = 1; el.textContent = 'Tüm araçlar ve krediler silinecek. Onaylamak için tekrar bas.'; } });
 }
-function help() { page('help', `<h1>Kontroller</h1><table><tr><th>Gaz / Fren ve geri</th><td><kbd>↑</kbd> <kbd>↓</kbd> veya <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><th>Direksiyon</th><td><kbd>←</kbd> <kbd>→</kbd> veya <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><th>El freni</th><td><kbd>Boşluk</kbd></td></tr><tr><th>Vites (manuel)</th><td><kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı</td></tr><tr><th>Kamera / Arkaya bak</th><td><kbd>C</kbd> / <kbd>B</kbd></td></tr><tr><th>Piste dön / Duraklat</th><td><kbd>R</kbd> / <kbd>Esc</kbd></td></tr></table><p class="note">Gamepad takılıysa analog direksiyon, tetiklerle gaz ve fren otomatik çalışır.</p><h2>Araç modelleri</h2><p class="note">Daniel Zhabotinsky ve Khronos Group (CC BY 4.0), Unity Fan (CC0). <a href="assets/cars/LICENSES.md" target="_blank" rel="noopener">Kaynaklar ve lisanslar</a></p><h2>İpucu</h2><p class="note">Lastik göstergesi sarıya dönünce tutunma sınırındasın. Kırmızıda kayıyorsun: gazı veya direksiyonu azalt. Freni düz çizgide yap, dönerken bırak.</p>`); }
+function help() { page('help', `<h1>Kontroller</h1><table><tr><th>Gaz / Fren ve geri</th><td><kbd>↑</kbd> <kbd>↓</kbd> veya <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><th>Direksiyon</th><td><kbd>←</kbd> <kbd>→</kbd> veya <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><th>El freni</th><td><kbd>Boşluk</kbd></td></tr><tr><th>Vites (manuel)</th><td><kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı</td></tr><tr><th>Kamera / Arkaya bak</th><td><kbd>C</kbd> / <kbd>B</kbd></td></tr><tr><th>Piste dön / Duraklat</th><td><kbd>R</kbd> / <kbd>Esc</kbd></td></tr></table><p class="note">Gamepad takılıysa analog direksiyon, tetiklerle gaz ve fren otomatik çalışır.</p><h2>Araç modelleri</h2><p class="note">Daniel Zhabotinsky ve Khronos Group (CC BY 4.0), Unity Fan (CC0). <a href="assets/cars/LICENSES.md" target="_blank" rel="noopener">Kaynaklar ve lisanslar</a></p><h2>Pist ve çevre</h2><p class="note">Gökyüzü, ağaç, zemin ve cephe görselleri Poly Haven ve ambientCG kaynaklıdır (CC0). <a href="assets/env/LICENSES.md" target="_blank" rel="noopener">Kaynaklar ve lisanslar</a></p><h2>İpucu</h2><p class="note">Lastik göstergesi sarıya dönünce tutunma sınırındasın. Kırmızıda kayıyorsun: gazı veya direksiyonu azalt. Freni düz çizgide yap, dönerken bırak.</p>`); }
 
 // ---- Oturumlar ----
 let redo = null;
 async function launch(opts, again) {
   redo = again; ui.hidden = false; ui.innerHTML = `<div class="load"><b>${opts.track.name}</b><span>Pist hazırlanıyor</span></div>`; await new Promise((r) => setTimeout(r, 60));
-  try { await Promise.all(opts.grid.map((g) => loadCar(g.car.id))); } catch { ui.innerHTML = '<div class="load"><b>Araçlar yüklenemedi</b><span>Bağlantını kontrol edip sayfayı yenile</span></div>'; return; }
+  try { await Promise.all([loadScenery(opts.track.def.theme), ...opts.grid.map((g) => loadCar(g.car.id))]); } catch { ui.innerHTML = '<div class="load"><b>Pist yüklenemedi</b><span>Bağlantını kontrol edip sayfayı yenile</span></div>'; return; }
   if (session) { session.dispose(); session = null; }
   session = new Session({ renderer, audio, input, settings: save.set, onEnd: (r) => ended(opts, r), onReplayEnd: () => { audio.mute(true); ended(opts, opts.res, true); }, ...opts }); audio.mute(false);
   size(); input.clear(); input.active = true; ui.hidden = true; ui.innerHTML = ''; $('#touch').hidden = !coarse; canvas.focus();
@@ -119,9 +125,9 @@ function rivals() {
   const D = DIFF[save.last.diff], pp = perfPoints(mySpec()) + D.pp, all = [];
   for (const c of CARS) for (let l = 0; l <= 3; l++) { const s = buildSpec(c, { engine: l, tyre: l, weight: l, susp: l }); all.push({ c, s, d: Math.abs(perfPoints(s) - pp) }); }
   all.sort((a, b) => a.d - b.d); const pool = [], seen = {}; for (const a of all) { if ((seen[a.c.id] || 0) < 2 && (pool.length < 5)) { seen[a.c.id] = (seen[a.c.id] || 0) + 1; pool.push(a); } }
-  return pool.map((a, i) => ({ car: a.c, spec: a.s, color: PAINTS.filter((p) => p !== save.owned[save.car].color)[(i * 3 + 1) % (PAINTS.length - 1)], name: NAMES[i], skill: D.s[1] - (D.s[1] - D.s[0]) * i / 4 }));
+  return pool.map((a, i) => ({ car: a.c, spec: a.s, color: PAINTS.filter((p) => p !== save.owned[save.car].color)[(i * 3 + 1) % (PAINTS.length - 1)], name: NAMES[i], look: { plate: ['06 KAY 61', '35 SDM 07', '16 EYZ 24', '61 MKY 53', '07 BAR 42'][i], rim: a.c.id === 'anka' ? 0 : [1, 0, 2, 3, 0][i], rimC: [1, 0, 4, 0, 0][i], suit: [0x1d3f7a, 0xe6e6e2, 0x1d6b3e, 0xe0801c, 0x2a2c32][i], helmet: [0xf0b81c, 0xc8202c, 0xf2f2ee, 0x15171b, 0x1f6fd6][i] }, skill: D.s[1] - (D.s[1] - D.s[0]) * i / 4 }));
 }
-const meEntry = () => ({ car: carById(save.car), spec: mySpec(), color: save.owned[save.car].color, name: 'Sen', player: true });
+const meEntry = () => ({ car: carById(save.car), spec: mySpec(), color: save.owned[save.car].color, look: lookOf(save.car), name: 'Sen', player: true });
 function startRace() { const g = rivals(); g.splice(4, 0, meEntry()); launch({ track: getTrack(save.last.track), mode: 'race', laps: save.last.laps, grid: g }, startRace); }
 function startTrial() { const id = save.last.track, k = id + ':' + save.car; launch({ track: getTrack(id), mode: 'trial', grid: [meEntry()], ghost: save.ghosts[k] || null, onLap: (l, g) => { if (g) { save.ghosts[k] = g; save.best[k] = g.t; store(); } } }, startTrial); }
 function startLicense(l) { const track = getTrack(l.track), c = carById(l.car), t = targets(l, track); launch({ track, mode: 'license', lic: { ...l, t }, grid: [{ car: c, spec: buildSpec(c), color: c.color, name: 'Sen', player: true }] }, () => startLicense(l)); }

@@ -21,18 +21,18 @@ export class Session {
     this.grid.forEach((g, i) => {
       const s = lic ? lic.from : this.mode === 'trial' ? -170 : -9 - i * 9;
       const e = this.world.add(g.spec, { ...g, s, lat: this.mode === 'race' ? (i % 2 ? 2.7 : -2.7) : track.line.o[track.at(s).i], v: lic ? lic.v0 : this.mode === 'trial' ? 28 : 0 });
-      e.model = buildCar(g.car, g.color); this.scene.add(e.model.root); if (g.player) this.me = e;
+      e.model = buildCar(g.car, g.color, { look: g.look }); this.scene.add(e.model.root); if (g.player) this.me = e;
     });
     this.meI = this.world.cars.indexOf(this.me); Object.assign(this.me.veh.assist, { tcs: settings.tcs, abs: settings.abs, asm: settings.asm, auto: settings.auto, steer: settings.steer });
     this.skids = new Skids(this.scene); this.parts = new Particles(this.scene, this.env.night ? .3 : 1);
     this.profile = track.speedProfile(this.me.veh.spec, 1.02); if (settings.line) this.line = new DriveLine(this.scene, track, this.profile);
     if (this.env.night) {
-      const l = this.head = new THREE.SpotLight(0xfff0d6, 260, 130, .62, 1, 1.45); l.castShadow = false; this.scene.add(l, l.target);
+      const l = this.head = new THREE.SpotLight(0xfff0d6, 62, 130, .62, 1, 1); l.castShadow = false; this.scene.add(l, l.target);
     }
     if (this.mode === 'trial') { this.rec = []; this.gq = { i: -1 }; this.setGhost(this.ghost); }
     this.hud = new Hud(this); this.phase = 'intro'; this.t = 0; this.acc = 0; this.camYaw = this.me.veh.h; this.camMode = settings.cam || 0; this.frames = []; this.recT = 0; this.shake = 0; this.poses = []; this.fov = 58; this.paused = false;
     this.introDur = this.mode === 'race' ? 6.5 : 2.6; this.countDur = this.mode === 'race' ? 4 : 3;
-    this.audio.startRace(this.world.cars, this.meI);
+    { const q = track.at(0); this.audio.startRace(this.world.cars, this.meI, { x: q.x, z: q.z, city: this.env.night }); }
   }
   setGhost(g) { if (this.gm) { this.scene.remove(this.gm.root); this.gm.dispose(); this.gm = null; } this.ghost = g; if (g) { this.gm = buildCar(this.me.car, 0xffffff, { ghost: true }); this.gm.root.visible = false; this.scene.add(this.gm.root); } }
   resize(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
@@ -60,7 +60,7 @@ export class Session {
     // Pozlar
     this.poses = w.cars.map((e) => { const v = e.veh, a = this.acc, s = v.surf, mx = Math.max(...v.slip); let kerb = 0, dirt = 0; for (const q of s) { if (q.type === 1) kerb = 1; if (q.type === 2) dirt = 1; }
       const b = (kerb ? Math.sin(v.wa[0] * 5) * .012 : dirt ? (Math.sin(this.t * 61) + Math.sin(this.t * 43)) * .009 : 0) * clamp(v.speed / 15, 0, 1);
-      return { x: v.x + v.vx * a, y: v.y, z: v.z + v.vz * a, h: v.h + v.r * a, pitch: v.pitch, roll: v.roll, delta: v.delta, wa: v.wa, slopeF: v.slopeF, bump: b, rpm: v.rpm, throttle: w.started ? v.throttle : e.rev || 0, speed: v.speed, slip: mx, brake: v.brake, vx: v.vx, vz: v.vz, kerb, dirt }; });
+      return { x: v.x + v.vx * a, y: v.y, z: v.z + v.vz * a, h: v.h + v.r * a, pitch: v.pitch, roll: v.roll, delta: v.delta, wa: v.wa, slopeF: v.slopeF, bump: b, rpm: v.rpm, throttle: w.started ? v.throttle : e.rev || 0, speed: v.speed, slip: mx, brake: v.brake, vx: v.vx, vz: v.vz, kerb, dirt, gear: v.gear, cut: v.shiftT > 0 }; });
     if (this.phase === 'run' || this.phase === 'done') { this.recT += dt; if (this.recT >= REC && this.frames.length < 30 * 900) { this.recT %= REC; const f = new Float32Array(F * w.cars.length); this.poses.forEach((p, i) => f.set([p.x, p.y, p.z, p.h, p.pitch, p.roll, p.delta, p.slopeF, p.rpm, p.throttle, p.speed, p.slip, p.brake], i * F)); this.frames.push(f); } }
     this.effects(dt); this.ghostPose(); this.render(dt);
     if (this.phase === 'done' && this.t > 4.5 && !this.ended) { this.ended = true; this.onEnd(this.result); }

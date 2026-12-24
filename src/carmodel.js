@@ -1,6 +1,7 @@
 // Araç modelleri: assets/cars altındaki GLB dosyalarını yükler, boya/cam/far malzemelerini kurar. Kaynaklar: assets/cars/LICENSES.md
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js';
+import { FIT, buildDriver, plateMesh, rimWheel } from './cardetail.js';
 
 export function mergeGeoms(list) {
   const pos = [], nor = [], col = [];
@@ -31,6 +32,7 @@ export function loadCar(id) {
       if (/rim/.test(n) && !t.map) { t.metalness = .85; t.roughness = .28; if (t.color.r < .1) t.color.set(0x33373b); }
       if (/paint 2|plasticshiny/.test(n)) { t.metalness = .2; t.roughness = .16; t.color.set(0x0c0d0f); }
     }
+    { const b = new THREE.Box3(); for (const m of p.wheel) { m.updateWorldMatrix(true, false); b.expandByObject(m, true); } p.info.wb = [b.min.x, b.max.x, b.max.y]; }
     p.info.box = {}; for (const k of ['head', 'tail']) { const m = p.body.find((o) => o.material.name === k); if (m) { m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m); p.info.box[k] = b; } }
     // Kaput kamerası: camın alt yarısından öne bakarken gövdenin üstünde kalan yükseklik
     const v = new THREE.Vector3(), pts = []; let nose = 0;
@@ -45,7 +47,7 @@ const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1013, roughness: .0
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .1, depthWrite: false });
 
 /** Araç modelini kurar (önce loadCar beklenmeli). Yerel eksen: +z ileri, +x sol, orijin ağırlık merkezinin yerdeki izdüşümü. */
-export function buildCar(car, color, { ghost = false } = {}) {
+export function buildCar(car, color, { ghost = false, look = {} } = {}) {
   const P = protos[car.id]; if (!P) throw new Error('Model yüklenmedi: ' + car.id);
   const I = P.info, lf = car.L * (1 - car.fw), lr = car.L * car.fw, zc = (lf - lr) / 2, own = [];
   const paint = new THREE.MeshPhysicalMaterial({ metalness: .28, roughness: .36, clearcoat: 1, clearcoatRoughness: .025, envMapIntensity: 1 }); own.push(paint);
@@ -57,17 +59,23 @@ export function buildCar(car, color, { ghost = false } = {}) {
     if (ghost) m = ghostMat;
     else if (n === 'paint') { m = paint; for (const k of ['map', 'normalMap']) if (src.material[k]) paint[k] = src.material[k]; }
     else if (n === 'glass') m = glassMat;
-    else if (lamps[n]) { m = src.material.clone(); m.emissive.set(n === 'head' ? 0xfff1d6 : 0xff0000); m.emissiveMap = m.map; m.roughness = .12; m.metalness = .1; if (!m.map) m.color.set(n === 'head' ? 0xcfd8de : 0x8a0a08); lamps[n].push(m); own.push(m); }
+    else if (lamps[n]) { m = src.material.clone(); m.emissive.set(n === 'head' ? 0xfff1d6 : 0xff0000); m.emissiveMap = n === 'head' ? null : m.map; m.roughness = .12; m.metalness = .1; if (!m.map) m.color.set(n === 'head' ? 0xcfd8de : 0x8a0a08); lamps[n].push(m); own.push(m); }
     const o = inst(src, m); o.position.z += zc; o.castShadow = !ghost && /^(paint|trim|glass)$|bottom|plastic|blockers/i.test(n); o.receiveShadow = false; if (n === 'glass') o.renderOrder = 3; body.add(o);
   }
   const wheels = [];
   for (let i = 0; i < 4; i++) {
     const steer = new THREE.Group(), spin = new THREE.Group(), hub = new THREE.Group(), s = i % 2 ? -1 : 1, R = i < 2 ? I.Rf : I.Rr;
     steer.position.set(s * (i < 2 ? I.xf : I.xr), R, i < 2 ? lf : -lr); steer.add(spin); spin.add(hub); if (s < 0) hub.rotation.y = Math.PI; hub.scale.setScalar(R / I.Rr);
-    for (const src of P.wheel) { const o = inst(src, ghost ? ghostMat : src.material); o.castShadow = !ghost && P.wheel.length < 3 || /tire/i.test(src.material.name) && !ghost; hub.add(o); }
+    if (look.rim && !ghost) { const w = rimWheel(look.rim, look.rimC || 0, I.wb, mergeGeoms, mat4), ch = new THREE.Group(); hub.add(w.spin); if (s < 0) ch.rotation.y = Math.PI; ch.scale.setScalar(R / I.Rr); ch.add(w.caliper); steer.add(ch); }
+    else for (const src of P.wheel) { const o = inst(src, ghost ? ghostMat : src.material); o.castShadow = !ghost && P.wheel.length < 3 || /tire/i.test(src.material.name) && !ghost; hub.add(o); }
     root.add(steer); wheels.push({ steer, spin, s });
   }
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(car.wid * 1.4, car.len * 1.18).rotateX(-Math.PI / 2), blobMat()); blob.position.set(0, .035, zc); blob.renderOrder = 2; blob.visible = !ghost; root.add(blob);
+  const fit = FIT[car.id];
+  if (!ghost && fit) {
+    if (fit.seat) { const d = buildDriver(mergeGeoms, mat4, look.suit ?? 0xb3161f, look.helmet ?? 0xf2f2ee); d.position.set(fit.seat[0], fit.seat[1] - d.userData.top, fit.seat[2] + .17); body.add(d); }
+    for (const [k, f] of [['front', 1], ['rear', -1]]) if (fit[k]) { const o = plateMesh(look.plate), [y, z, t] = fit[k]; o.position.set(0, y, z + f * .008); o.rotation.set(-t * f, f > 0 ? 0 : Math.PI, 0, 'YXZ'); body.add(o); }
+  }
   const glows = [];
   if (!ghost) for (const [k, c] of [['head', 0xfff0d0], ['tail', 0xff2010]]) { const b = I.box[k]; if (!b) continue; for (const s of [1, -1]) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 })); own.push(sp.material);
@@ -76,7 +84,7 @@ export function buildCar(car, color, { ghost = false } = {}) {
   return {
     root, body, wheels, paint, setPaint, spec: car, eye: { y: I.eye[0], z: I.eye[1] + zc, nose: I.nose + zc }, spinA: [0, 0, 0, 0],
     setLights(night, brake) {
-      for (const m of lamps.head) m.emissiveIntensity = night ? 3 : .12; for (const m of lamps.tail) m.emissiveIntensity = brake ? 1.5 : night ? .6 : .06;
+      for (const m of lamps.head) m.emissiveIntensity = night ? 2.2 : .03; for (const m of lamps.tail) m.emissiveIntensity = brake ? 1.5 : night ? .6 : .06;
       for (const g of glows) g.sp.material.opacity = g.k === 'h' ? (night ? .75 : 0) : brake ? (night ? .8 : .35) : night ? .3 : 0;
     },
     dispose() { for (const m of own) m.dispose(); blob.geometry.dispose(); },
