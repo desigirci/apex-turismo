@@ -4,7 +4,7 @@ import { buildSpec, perfPoints } from './physics.js';
 import { CARS, carById, UPGRADES, upgradeCost, SETUP, PAINTS } from './cars.js';
 import { TRACKS, Track } from './track.js';
 import { buildStudio } from './environment.js';
-import { buildCar } from './carmodel.js';
+import { buildCar, loadCar, carReady } from './carmodel.js';
 import { Session, CAMS } from './session.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
@@ -27,7 +27,11 @@ const mySpec = (id = save.car) => buildSpec(carById(id), save.owned[id]?.up, sav
 
 // ---- Stüdyo ----
 const studio = buildStudio(renderer), sCam = new THREE.PerspectiveCamera(32, 1, .1, 100); let shown = null, shownKey = '', session = null, spin = .6, drag = null;
-function show(id, color) { const key = id; if (shownKey === key && shown) { shown.setPaint(color); return; } if (shown) { studio.turn.remove(shown.root); shown.dispose(); } shown = buildCar(carById(id), color); const c = carById(id); shown.root.position.z = -((c.L * (1 - c.fw)) - c.L * c.fw) / 2; shown.wheels[0].steer.rotation.y = shown.wheels[1].steer.rotation.y = .35; studio.turn.add(shown.root); shownKey = key; }
+let want = null;
+function show(id, color) {
+  want = { id, color }; if (!carReady(id)) { loadCar(id).then(() => { if (want?.id === id) show(id, want.color); }, () => {}); return; }
+  const key = id; if (shownKey === key && shown) { shown.setPaint(color); return; } if (shown) { studio.turn.remove(shown.root); shown.dispose(); } shown = buildCar(carById(id), color); const c = carById(id); shown.root.position.z = -((c.L * (1 - c.fw)) - c.L * c.fw) / 2; shown.wheels[0].steer.rotation.y = shown.wheels[1].steer.rotation.y = .35; shown.setLights(false, false); studio.turn.add(shown.root); shownKey = key;
+}
 canvas.addEventListener('pointerdown', (e) => { if (!session) drag = e.clientX; }); addEventListener('pointermove', (e) => { if (drag !== null) { spin += (e.clientX - drag) * .008; drag = e.clientX; } }); addEventListener('pointerup', () => { drag = null; });
 
 function size() {
@@ -99,12 +103,13 @@ function settings() {
   on('[data-q]', (d) => { s.quality = +d.q; scale = 1; slow = 0; store(); size(); settings(); }); on('[data-cam]', (d) => { s.cam = +d.cam; store(); settings(); }); on('[data-tog]', (d) => { s[d.tog] = !s[d.tog]; store(); settings(); }); $('#vol').addEventListener('input', (e) => { s.volume = +e.target.value; audio.setVolume(s.volume); store(); });
   on('[data-wipe]', (d, el) => { if (el.dataset.sure) { save = fresh(); store(); shownKey = ''; home(); } else { el.dataset.sure = 1; el.textContent = 'Tüm araçlar ve krediler silinecek. Onaylamak için tekrar bas.'; } });
 }
-function help() { page('help', `<h1>Kontroller</h1><table><tr><th>Gaz / Fren ve geri</th><td><kbd>↑</kbd> <kbd>↓</kbd> veya <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><th>Direksiyon</th><td><kbd>←</kbd> <kbd>→</kbd> veya <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><th>El freni</th><td><kbd>Boşluk</kbd></td></tr><tr><th>Vites (manuel)</th><td><kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı</td></tr><tr><th>Kamera / Arkaya bak</th><td><kbd>C</kbd> / <kbd>B</kbd></td></tr><tr><th>Piste dön / Duraklat</th><td><kbd>R</kbd> / <kbd>Esc</kbd></td></tr></table><p class="note">Gamepad takılıysa analog direksiyon, tetiklerle gaz ve fren otomatik çalışır.</p><h2>İpucu</h2><p class="note">Lastik göstergesi sarıya dönünce tutunma sınırındasın. Kırmızıda kayıyorsun: gazı veya direksiyonu azalt. Freni düz çizgide yap, dönerken bırak.</p>`); }
+function help() { page('help', `<h1>Kontroller</h1><table><tr><th>Gaz / Fren ve geri</th><td><kbd>↑</kbd> <kbd>↓</kbd> veya <kbd>W</kbd> <kbd>S</kbd></td></tr><tr><th>Direksiyon</th><td><kbd>←</kbd> <kbd>→</kbd> veya <kbd>A</kbd> <kbd>D</kbd></td></tr><tr><th>El freni</th><td><kbd>Boşluk</kbd></td></tr><tr><th>Vites (manuel)</th><td><kbd>E</kbd> yukarı, <kbd>Q</kbd> aşağı</td></tr><tr><th>Kamera / Arkaya bak</th><td><kbd>C</kbd> / <kbd>B</kbd></td></tr><tr><th>Piste dön / Duraklat</th><td><kbd>R</kbd> / <kbd>Esc</kbd></td></tr></table><p class="note">Gamepad takılıysa analog direksiyon, tetiklerle gaz ve fren otomatik çalışır.</p><h2>Araç modelleri</h2><p class="note">Daniel Zhabotinsky ve Khronos Group (CC BY 4.0), Unity Fan (CC0). <a href="assets/cars/LICENSES.md" target="_blank" rel="noopener">Kaynaklar ve lisanslar</a></p><h2>İpucu</h2><p class="note">Lastik göstergesi sarıya dönünce tutunma sınırındasın. Kırmızıda kayıyorsun: gazı veya direksiyonu azalt. Freni düz çizgide yap, dönerken bırak.</p>`); }
 
 // ---- Oturumlar ----
 let redo = null;
 async function launch(opts, again) {
   redo = again; ui.hidden = false; ui.innerHTML = `<div class="load"><b>${opts.track.name}</b><span>Pist hazırlanıyor</span></div>`; await new Promise((r) => setTimeout(r, 60));
+  try { await Promise.all(opts.grid.map((g) => loadCar(g.car.id))); } catch { ui.innerHTML = '<div class="load"><b>Araçlar yüklenemedi</b><span>Bağlantını kontrol edip sayfayı yenile</span></div>'; return; }
   if (session) { session.dispose(); session = null; }
   session = new Session({ renderer, audio, input, settings: save.set, onEnd: (r) => ended(opts, r), onReplayEnd: () => { audio.mute(true); ended(opts, opts.res, true); }, ...opts }); audio.mute(false);
   size(); input.clear(); input.active = true; ui.hidden = true; ui.innerHTML = ''; $('#touch').hidden = !coarse; canvas.focus();

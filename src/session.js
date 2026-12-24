@@ -129,7 +129,7 @@ export class Session {
       this.accel = lerp(this.accel || 0, clamp(me.veh.ax, -12, 8), Math.min(1, dt * 5));
       const a = this.camYaw + (back ? Math.PI : 0), D = (m ? 4.7 : 6.1) + this.accel * .045, H = m ? 1.45 : 1.95; c.position.set(p.x - Math.sin(a) * D + jx, p.y + H - Math.sin(Math.atan(p.slopeF)) * D + jy, p.z - Math.cos(a) * D); c.lookAt(p.x + Math.sin(a) * 6, p.y + .75 + p.slopeF * 6, p.z + Math.cos(a) * 6); fov = 56 + clamp(p.speed / 80, 0, 1) * 16;
     } else {
-      const f = m === 2 ? .25 : s.L * (1 - s.fw) + .72, y = m === 2 ? (s.body === 'race' || s.body === 'super' ? 1.12 : 1.32) : .55, dir = back ? -1 : 1; me.model.body.visible = m === 2 && !back; const pi = p.slopeF - p.pitch * .6;
+      const E = me.model.eye, f = m === 2 ? E.z : E.nose + .05, y = m === 2 ? E.y : .55, dir = back ? -1 : 1; me.model.body.visible = m === 2 && !back; const pi = p.slopeF - p.pitch * .6;
       c.position.set(p.x + sh * f + jx * .6, p.y + y + f * p.slopeF + p.bump + jy * .6, p.z + ch * f); c.up.set(ch * -Math.sin(p.roll * .5), Math.cos(p.roll * .5), sh * Math.sin(p.roll * .5)); c.lookAt(c.position.x + sh * 10 * dir, c.position.y + pi * 10 - .35, c.position.z + ch * 10 * dir); c.up.set(0, 1, 0); fov = 62 + clamp(p.speed / 80, 0, 1) * 14;
     }
     this.setFov(lerp(this.fov, fov, Math.min(1, dt * 5)));

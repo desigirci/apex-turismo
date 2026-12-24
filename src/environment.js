@@ -256,9 +256,9 @@ export function buildEnvironment(track, renderer, quality) {
 /** Garaj/galeri için stüdyo sahnesi. */
 export function buildStudio(renderer) {
   const T = THEMES.studio, s = new THREE.Scene(); s.background = C(0xd5dade); s.fog = new THREE.Fog(0xd5dade, 14, 34);
-  s.environment = envFromSky(renderer, { ...T, top: 0x8f99a3, hor: 0xc9d0d6, gnd: 0x70767c }, (q) => {
+  s.environment = envFromSky(renderer, { ...T, top: 0x4a5158, hor: 0x8b949c, gnd: 0x3c4146 }, (q) => {
     const e = (w, h, x, y, z, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: C(0xffffff).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); q.add(m); };
-    e(16, 3, 0, 12, 4, 7); e(16, 2, 0, 11, -5, 5); e(4, 8, 14, 5, 0, 3); e(4, 8, -14, 5, 3, 2.4); const d = new THREE.Mesh(new THREE.BoxGeometry(40, 2.2, .1), new THREE.MeshBasicMaterial({ color: 0x23282d })); d.position.set(0, .6, -20); q.add(d);
+    e(16, 2.4, 0, 12, 4, 9); e(16, 1.4, 0, 11, -5, 7); e(14, 1.6, 13, 6, 0, 6); e(14, 1.6, -13, 6, 0, 5); e(3, 7, 9, 4, 11, 3); e(3, 7, -9, 4, 11, 2.5); const d = new THREE.Mesh(new THREE.BoxGeometry(40, 2.2, .1), new THREE.MeshBasicMaterial({ color: 0x23282d })); d.position.set(0, .6, -20); q.add(d);
   });
   const k = new THREE.DirectionalLight(0xffffff, 1.3); k.position.set(4, 9, 5); k.castShadow = true; k.shadow.mapSize.setScalar(2048); k.shadow.radius = 6; const c = k.shadow.camera; c.left = c.bottom = -6; c.right = c.top = 6; k.shadow.bias = -.0004; k.shadow.normalBias = .03; s.add(k, new THREE.HemisphereLight(0xffffff, 0x9aa2aa, .5));
   const tex = canvasTex(1024, 1024, (x, w, h) => { x.fillStyle = '#c6ccd1'; x.fillRect(0, 0, w, h); speckle(x, w, h, 30000, () => `rgba(${Math.random() < .5 ? '255,255,255' : '60,70,80'},.05)`, 3); });
