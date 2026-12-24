@@ -40,4 +40,4 @@ npm test    # fizik ve yapay zekâ testleri
 
 ## Notlar
 
-Tüm araçlar, markalar ve pistler hayalidir. Bu proje Sony Interactive Entertainment veya Polyphony Digital ile bağlantılı değildir. 3B çizim için [Three.js](https://threejs.org) (MIT) kullanılır; lisansı `vendor/three-LICENSE.txt` dosyasındadır.
+Tüm araç adları, markalar ve pistler hayalidir. 3B araç modelleri Daniel Zhabotinsky, Khronos Group ve Unity Fan tarafından açık lisanslarla (CC BY 4.0 ve CC0) paylaşıldı; ayrıntılar `assets/cars/LICENSES.md` dosyasındadır. Bu proje Sony Interactive Entertainment veya Polyphony Digital ile bağlantılı değildir. 3B çizim için [Three.js](https://threejs.org) (MIT) kullanılır; lisansı `vendor/three-LICENSE.txt` dosyasındadır.
