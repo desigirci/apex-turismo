@@ -20,7 +20,7 @@ Tarayıcıda çalışan, Gran Turismo 4 döneminin sürüş simülatörlerinden 
 - **Yarış türleri:** Tek yarış, 8 şampiyona, eleme, dayanıklılık (lastik aşınması), 400 metre kalkış, drift, sollama görevleri, zamana karşı (hayalet araçla) ve 6 lisans testi.
 - **5 pist, iki yönde:** Mavi Koy Sahil, Karlıdağ Geçidi, Yedi Tepe Gece, Bozkır Hız Halkası, Liman Sokakları. Gündüz, gün batımı, yağmur ve gece seçenekleri.
 - **Görüntü:** HDR işleme, bloom, ortam gölgesi, hareket bulanıklığı, ıslak zeminde ekran uzayı yansımaları, araç boyasında canlı çevre yansıması. Kalite ayarlardan seçilir; oyun yavaşlarsa kendisi düşürür.
-- **Telefon:** Kaydırmalı direksiyon, ok tuşları veya telefonu eğme; kaymalı fren ve gaz pedalları, otomatik gaz, titreşim, ana ekrana ekleme.
+- **Telefon:** Yatay direksiyon sürgüsü, ok tuşları veya telefonu eğme; kaymalı fren ve gaz pedalları, otomatik gaz, titreşim, ana ekrana ekleme.
 - **Tekrar izleme:** TV kameralarıyla yarış tekrarı.
 
 ## Kontroller
